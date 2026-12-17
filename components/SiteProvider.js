@@ -57,7 +57,7 @@ export default function SiteProvider({ children }) {
   const count = cart.reduce((a, i) => a + i.qty, 0);
 
   return (
-    <Site.Provider value={{ cart, count, add, setQty, clear, drawer, setDrawer, modal, setModal, toast }}>
+    <Site.Provider value={{ cart, loaded, count, add, setQty, clear, drawer, setDrawer, modal, setModal, toast }}>
       {children}
       <div id="toast" className={toastMsg ? "on" : ""}>{toastMsg}</div>
     </Site.Provider>

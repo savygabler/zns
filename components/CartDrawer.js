@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { getProduct } from "@/lib/catalog";
 import { SHIPPING, money, shippingCost, shippingFor } from "@/lib/site";
 import { useSite } from "./SiteProvider";
 
 export default function CartDrawer() {
   const { cart, setQty, drawer, setDrawer, toast } = useSite();
-  const [busy, setBusy] = useState(false);
+  const router = useRouter();
   const [country, setCountry] = useState(SHIPPING[0].code);
   const lines = cart.map((i) => ({ ...i, p: getProduct(i.id) })).filter((l) => l.p);
   const sum = lines.reduce((a, l) => a + l.p.price * l.qty, 0);
@@ -16,22 +17,10 @@ export default function CartDrawer() {
   const ship = lines.length ? shippingCost(zone, sum) : 0;
   const toFree = zone.freeOver - sum;
 
-  async function checkout() {
+  function checkout() {
     if (!lines.length) return toast("Your cart is empty");
-    setBusy(true);
-    try {
-      const res = await fetch("/api/checkout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ items: cart, country }),
-      });
-      const data = await res.json();
-      if (data.url) return (window.location.href = data.url);
-      toast(data.error || "Checkout failed, please try again");
-    } catch {
-      toast("Checkout failed, please try again");
-    }
-    setBusy(false);
+    setDrawer(false);
+    router.push(`/checkout?country=${country}`);
   }
 
   return (
@@ -74,7 +63,7 @@ export default function CartDrawer() {
         <span>Total</span>
         <span>{money(sum + ship)}</span>
       </div>
-      <button className="co" onClick={checkout} disabled={busy}>{busy ? "Opening checkout…" : "Checkout"}</button>
+      <button className="co" onClick={checkout}>Checkout</button>
     </aside>
   );
 }

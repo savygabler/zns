@@ -2,8 +2,9 @@ import Stripe from "stripe";
 import { getProduct } from "@/lib/catalog";
 import { CURRENCY, shippingCost, shippingFor } from "@/lib/site";
 
-// Creates a Stripe Checkout page for the cart. Prices and shipping always come from
-// the catalog and lib/site.js, never from the browser, so nobody can change what they pay.
+// Creates a Stripe Checkout Session for the embedded payment form on /checkout. Prices and
+// shipping always come from the catalog and lib/site.js, never from the browser, so nobody
+// can change what they pay.
 export async function POST(request) {
   const key = process.env.STRIPE_SECRET_KEY;
   if (!key) {
@@ -26,6 +27,7 @@ export async function POST(request) {
   try {
     const stripe = new Stripe(key);
     const session = await stripe.checkout.sessions.create({
+      ui_mode: "form",
       mode: "payment",
       line_items: lines.map((l) => ({
         quantity: l.qty,
@@ -35,6 +37,11 @@ export async function POST(request) {
           product_data: { name: l.size === "One size" ? l.p.name : `${l.p.name} (${l.size})` },
         },
       })),
+      billing_address_collection: "auto",
+      phone_number_collection: { enabled: false },
+      automatic_tax: { enabled: false },
+      submit_type: "auto",
+      integration_identifier: "custom_embedded_web_0001",
       shipping_address_collection: { allowed_countries: [zone.code] },
       shipping_options: [
         {
@@ -51,10 +58,9 @@ export async function POST(request) {
       ],
       // Shows overseas customers prices in their own currency where Stripe supports it.
       adaptive_pricing: { enabled: true },
-      success_url: `${origin}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${origin}/`,
+      return_url: `${origin}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
     });
-    return Response.json({ url: session.url });
+    return Response.json({ client_secret: session.client_secret });
   } catch (e) {
     console.error(e);
     return Response.json({ error: "Checkout failed, please try again" }, { status: 500 });
